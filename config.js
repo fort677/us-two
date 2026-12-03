@@ -1,16 +1,14 @@
 /* Us Two — settings for the GitHub Pages version.
-   Step 1: paste your Firebase web app settings below
-           (Firebase console → Project settings → Your apps → Web app → "SDK setup and configuration" → Config).
-   Step 2: put the two email addresses that are allowed in (yours and his), in lowercase.
    These values are safe to publish: the database is protected by the rules in firestore.rules. */
 window.US_CONFIG = {
   firebase: {
-    apiKey: "PASTE_YOUR_API_KEY",
-    authDomain: "your-project.firebaseapp.com",
-    projectId: "your-project",
-    storageBucket: "your-project.firebasestorage.app",
-    messagingSenderId: "000000000000",
-    appId: "1:000000000000:web:0000000000000000"
+    apiKey: "AIzaSyCjmRJg7cOuP7k3-isi7dqY8vT6T055V1I",
+    authDomain: "us-two-e69e8.firebaseapp.com",
+    projectId: "us-two-e69e8",
+    storageBucket: "us-two-e69e8.firebasestorage.app",
+    messagingSenderId: "790926241207",
+    appId: "1:790926241207:web:7925b06db73d2fcbec0c32"
   },
-  allowed: ["you@example.com", "him@example.com"]
+  // The only two accounts allowed in
+  allowed: ["fortunemitchell2003@gmail.com", "joeblacqart@gmail.com"]
 };

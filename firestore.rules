@@ -2,11 +2,10 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // Only the two of you can read or write anything.
-    // Replace the two emails below with yours and his (lowercase), same as in config.js.
     function isUs() {
       return request.auth != null
         && request.auth.token.email != null
-        && request.auth.token.email.lower() in ['you@example.com', 'him@example.com'];
+        && request.auth.token.email.lower() in ['fortunemitchell2003@gmail.com', 'joeblacqart@gmail.com'];
     }
     match /{document=**} {
       allow read, write: if isUs();
