@@ -10,5 +10,7 @@ window.US_CONFIG = {
     appId: "1:790926241207:web:7925b06db73d2fcbec0c32"
   },
   // The only two accounts allowed in
-  allowed: ["fortunemitchell2003@gmail.com", "joeblacqart@gmail.com"]
+  allowed: ["fortunemitchell2003@gmail.com", "joeblacqart@gmail.com"],
+  // What each person sees the other called, until they change it in the Us tab
+  callThem: { "fortunemitchell2003@gmail.com": "Public Pee-r" }
 };

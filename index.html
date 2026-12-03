@@ -161,7 +161,7 @@ input[type=range]{padding:0;border:0;accent-color:var(--pri);background:none}
         <div class="jarw"><svg id="jarsvg" width="96" height="120" viewBox="0 0 96 120" aria-hidden="true"></svg>
           <div><p id="jarc" style="margin:0 0 10px">No notes from them yet.</p><button class="pri" id="jarPull">Pull a note</button></div></div>
         <div id="slip" class="slip" hidden></div>
-        <form id="jf"><label for="jt">Drop a note in the jar for <span class="pname">your love</span></label><textarea id="jt" maxlength="280" required style="min-height:90px" placeholder="I love the way you…"></textarea><div class="row" style="margin-top:10px"><button class="pri">Drop it in</button><span class="mute small" id="jmsg"></span></div></form>
+        <form id="jf"><label for="jt">Drop a note in the jar for <span class="pname">Public Pee-r</span></label><textarea id="jt" maxlength="280" required style="min-height:90px" placeholder="I love the way you…"></textarea><div class="row" style="margin-top:10px"><button class="pri">Drop it in</button><span class="mute small" id="jmsg"></span></div></form>
       </div>
       <div class="card" style="margin-top:16px"><h3 style="margin-top:0">Song of the day</h3><div id="songs"></div>
         <details><summary>Share a song</summary><form id="sf">
@@ -288,7 +288,7 @@ input[type=range]{padding:0;border:0;accent-color:var(--pri);background:none}
       <h2>Add a reminder</h2>
       <label for="rt">What</label><input id="rt" maxlength="140" required placeholder="Call me before you sleep">
       <label for="rd">When (optional)</label><input id="rd" type="datetime-local">
-      <label for="rw">For</label><select id="rw"><option value="both">Both of us</option><option value="me">Me</option><option value="them">My love</option></select>
+      <label for="rw">For</label><select id="rw"><option value="both">Both of us</option><option value="me">Me</option><option value="them">Public Pee-r</option></select>
       <div class="row" style="margin-top:14px"><button class="pri">Add reminder</button></div>
       <p class="mute small" id="rnote">Reminders pop up here when they're due while the page is open.</p>
     </form>
@@ -329,8 +329,10 @@ input[type=range]{padding:0;border:0;accent-color:var(--pri);background:none}
     <div class="card"><h3 style="margin-top:0">Our bucket list</h3>
       <form id="bf" class="row" style="flex-wrap:nowrap"><input id="bt" maxlength="100" required placeholder="Watch the sunrise at the beach"><button class="pri" style="flex:none">Add</button></form>
       <ul class="clean bl" id="bl"></ul></div>
-    <div class="card"><h3 style="margin-top:0">Your name here</h3><p class="mute small">What your love sees you as.</p>
-      <form id="nf" class="row" style="flex-wrap:nowrap"><input id="nn" maxlength="24" required aria-label="Your name"><button style="flex:none">Save</button></form></div>
+    <div class="card"><h3 style="margin-top:0">Names</h3><p class="mute small">What your love sees you as.</p>
+      <form id="nf" class="row" style="flex-wrap:nowrap"><input id="nn" maxlength="24" required aria-label="Your name"><button style="flex:none">Save</button></form>
+      <label for="ct">What you call them</label><p class="mute small" style="margin:0 0 6px">Only you see this. Leave it empty to use the name they picked.</p>
+      <form id="cf" class="row" style="flex-wrap:nowrap"><input id="ct" maxlength="24" placeholder="Their own name"><button style="flex:none">Save</button></form></div>
     <div class="card" id="acct" hidden><h3 style="margin-top:0">This device</h3><p class="mute small" id="acctwho"></p>
       <div class="row"><button id="notif">Turn on notifications</button><button id="signout">Sign out</button></div>
       <p class="mute small">Tip: add this page to your home screen (Share → Add to Home Screen on iPhone, ⋮ → Add to Home screen on Android) so it opens like an app.</p></div>

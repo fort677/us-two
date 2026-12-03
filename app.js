@@ -42,7 +42,9 @@ const S={people:{},moods:{},log:[],letters:[],rem:[],games:{},nudges:{},couple:{
 const B={kind:null,signOut:null,email:''};
 const busy={};
 const pid=()=>Object.keys(S.people).find(id=>id!==me)||null;
-const nm=id=>!id?'your love':(S.people[id]?.nick||(id===me?'You':'your love'));
+const PARTNER='Public Pee-r';
+const callThem=()=>(S.people[me]?.callThem||'').trim()||((window.US_CONFIG&&window.US_CONFIG.callThem)||{})[(B.email||'').toLowerCase()]||'';
+const nm=id=>id&&id===me?(S.people[me]?.nick||'You'):(callThem()||(id&&S.people[id]?.nick)||PARTNER);
 const Nm=id=>{const n=nm(id);return n.charAt(0).toUpperCase()+n.slice(1)};
 const ago=t=>{if(!t)return'';const s=(Date.now()-t)/1000;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';if(s<604800)return Math.floor(s/86400)+'d ago';return new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})};
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -68,12 +70,12 @@ function fresh(key,docs){const ids=docs.map(d=>d.id);if(!seen[key]){seen[key]=ne
 /* ---------- render: header + hero ---------- */
 function rHead(){const p=pid();let sub=me?`${Nm(me)} & ${Nm(p)}`:'Your little shared corner';
  const since=pday(S.couple.since);if(since){const d=Math.floor((new Date().setHours(0,0,0,0)-since)/864e5);if(d>=0)sub+=` · ${d.toLocaleString()} days together`}
- $('#sub').textContent=sub;document.querySelectorAll('.pname').forEach(e=>e.textContent=nm(p));
+ $('#sub').textContent=sub;$('#rw option[value=them]').textContent=Nm(p);document.querySelectorAll('.pname').forEach(e=>e.textContent=nm(p));
  const n=p&&S.nudges[p];const ib=$('#inbox');
  if(n&&n.at&&Date.now()-n.at<7*864e5){const w={kiss:'sent you a kiss',hug:'sent you a hug',think:"is thinking of you"}[n.kind]||'poked you';ib.textContent=`${Nm(p)} ${w} · ${ago(n.at)}`}else ib.textContent='';
 }
 function card(id,isMe){const m=id?S.moods[id]:null,md=MOOD[m?.mood]||MOOD.none;const lv=Math.max(0,Math.min(5,Number(m?.lvl)||0));
- return `<div class="pc">${face(md.k)}<div class="pn">${esc(id?Nm(id):isMe?'You':'Your love')}${isMe?' <span class="mute small">(you)</span>':''}</div>
+ return `<div class="pc">${face(md.k)}<div class="pn">${esc(isMe&&!id?'You':Nm(id))}${isMe?' <span class="mute small">(you)</span>':''}</div>
  <div class="pm">${esc(md.l)}</div>${lv?`<div class="lvl" aria-label="${lv} of 5">${'●'.repeat(lv)}${'○'.repeat(5-lv)}</div>`:''}
  ${m?.note?`<p class="hand">“${esc(m.note)}”</p>`:''}<div class="pt">${m?esc(ago(m.at)):id?'Tap a mood below':'Hasn’t joined yet — share this page with them'}</div></div>`}
 function rHero(){$('#duo').innerHTML=card(me,true)+`<div class="beat">${heartSvg('#ff4d6d','100%','style="width:100%;height:auto"')}</div>`+card(pid(),false)}
@@ -83,7 +85,7 @@ function rMoodGrid(){$('#mg').innerHTML=MOODS.map(([k,l])=>`<button type="button
 function rLog(){const l=S.log;$('#log').innerHTML=l.length?l.slice(0,20).map(x=>`<li>${face(x.mood)}<div><b>${esc(Nm(x.who))}</b> felt <b>${esc((MOOD[x.mood]||MOOD.none).l.toLowerCase())}</b> <span class="mute small">· ${esc(ago(x.at))}</span>${x.note?`<div class="hand">“${esc(x.note)}”</div>`:''}</div></li>`).join(''):'<li class="empty">No check-ins yet. Be the first.</li>';
  const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-6+i);return d});
  const last=(who,d)=>{const a=d.getTime(),b=a+864e5;return S.log.find(x=>x.who===who&&x.at>=a&&x.at<b)};
- const row=who=>`<div class="who">${esc(who?Nm(who):'Your love')}</div>`+days.map(d=>{const x=who&&last(who,d);return x?`<div title="${esc((MOOD[x.mood]||MOOD.none).l)}">${face(x.mood)}</div>`:'<div class="blank"></div>'}).join('');
+ const row=who=>`<div class="who">${esc(Nm(who))}</div>`+days.map(d=>{const x=who&&last(who,d);return x?`<div title="${esc((MOOD[x.mood]||MOOD.none).l)}">${face(x.mood)}</div>`:'<div class="blank"></div>'}).join('');
  $('#week').innerHTML='<div></div>'+days.map(d=>`<div class="dl">${d.toLocaleDateString(undefined,{weekday:'narrow'})}</div>`).join('')+row(me)+row(pid())}
 
 /* ---------- today: question, jar, songs ---------- */
@@ -91,7 +93,7 @@ function rToday(){const today=ymd(new Date()),p=pid();
  $('#qdate').textContent='Question of the day · '+new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
  $('#qtext').textContent=qFor(today);
  const mine=S.answers.find(a=>a.day===today&&a.who===me),theirs=p&&S.answers.find(a=>a.day===today&&a.who===p);
- $('#qp').innerHTML=!p?'<p class="mute">Once your love joins, you’ll see each other’s answers here.</p>':theirs?(mine?`<div class="ans"><b>${esc(Nm(p))}</b><span class="hand">${esc(theirs.text)}</span></div>`:`<p class="mute"><b>${esc(Nm(p))} has answered.</b> Answer to see what they said.</p>`):`<p class="mute">${esc(Nm(p))} hasn’t answered yet.</p>`;
+ $('#qp').innerHTML=!p?`<p class="mute">Once ${esc(nm(null))} joins, you’ll see each other’s answers here.</p>`:theirs?(mine?`<div class="ans"><b>${esc(Nm(p))}</b><span class="hand">${esc(theirs.text)}</span></div>`:`<p class="mute"><b>${esc(Nm(p))} has answered.</b> Answer to see what they said.</p>`):`<p class="mute">${esc(Nm(p))} hasn’t answered yet.</p>`;
  if(!focusIn('#qme'))$('#qme').innerHTML=mine&&!$('#qme').dataset.edit?`<div class="ans"><b>You</b><span class="hand">${esc(mine.text)}</span></div><button class="x" data-qedit>Edit my answer</button>`
   :`<form id="qf"><label for="qa">Your answer</label><textarea id="qa" maxlength="600" required style="min-height:100px">${esc(mine?.text||'')}</textarea><div class="row" style="margin-top:10px"><button class="pri">${mine?'Update':'Answer'}</button></div></form>`;
  const byDay={};S.answers.filter(a=>a.day!==today).forEach(a=>(byDay[a.day]=byDay[a.day]||{})[a.who]=a);
@@ -139,7 +141,7 @@ const c4Win=b=>{for(let r=0;r<6;r++)for(let c=0;c<7;c++){const v=b[r*7+c];if(v==
 const secondId=g=>g.p1===me?pid():me;
 function turnInfo(g,fm){if(!g||!g.b)return{none:true};const om=fm==='X'?'O':'Y';const mine=g.p1===me?fm:om;const who=g.turn===fm?g.p1:secondId(g);return{mine,myTurn:!g.win&&g.turn===mine,who}}
 function status(g,ti,fm){if(g.win==='draw')return"It's a draw!";if(g.win){const wid=g.win===fm?g.p1:secondId(g);return wid===me?'You won!':`${Nm(wid)} won this one`}
- if(ti.myTurn)return'Your turn';return ti.who?`Waiting for ${nm(ti.who)}…`:'Waiting for your love to join…'}
+ if(ti.myTurn)return'Your turn';return `Waiting for ${nm(ti.who)}…`}
 function wordState(g){if(!g||!g.word)return null;const gs=g.g||'',w=g.word;const wrong=[...new Set(gs)].filter(c=>!w.includes(c)).length;const won=[...w].every(c=>c===' '||gs.includes(c));const lost=wrong>=6;return{wrong,won,lost,active:!won&&!lost}}
 const RPSW={r:'s',p:'r',s:'p'},RPSN={r:'Rock',p:'Paper',s:'Scissors'};
 const rpsIcon=k=>({r:`<svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><path d="M10 30q-2-14 12-18 10-4 18 4 8 8 2 18-6 10-20 8-10-2-12-12z" fill="#9c8f99"/><path d="M18 20q6-3 10 1" stroke="#fff" stroke-width="2.5" fill="none" opacity=".6" stroke-linecap="round"/></svg>`,
@@ -194,7 +196,7 @@ function rUs(){const s=pday(S.couple.since);if(!focusIn('#since'))$('#since').va
   if(!focusIn('#ndt'))$('#ndt').value=nx.title||'';if(!focusIn('#ndd'))$('#ndd').value=nx.date}else{$('#cd').textContent='—';$('#cdl').textContent='Plan something to look forward to'}
  const Bk=[...S.bucket].sort((a,b)=>(a.done-b.done)||(a.at-b.at));
  $('#bl').innerHTML=Bk.length?Bk.map(b=>`<li class="${b.done?'done':''}"><input type="checkbox" data-bdone="${esc(b.id)}" ${b.done?'checked':''} aria-label="Done"><span>${esc(b.text)}</span><button class="x" data-bdel="${esc(b.id)}">Remove</button></li>`).join(''):'<li class="empty">Add things you want to do together.</li>';
- if(me&&!focusIn('#nn'))$('#nn').value=S.people[me]?.nick||''}
+ if(me&&!focusIn('#nn'))$('#nn').value=S.people[me]?.nick||'';if(me&&!focusIn('#ct'))$('#ct').value=S.people[me]?.callThem??callThem()}
 
 function rSkins(){const K=window.US_SKINS;if(!K)return;const cur=K.current(),p=pid(),ps=p&&S.people[p]?.skin;
  $('#skins').innerHTML=Object.entries(K.list).map(([k,t])=>`<button type="button" data-skin="${k}" aria-pressed="${k===cur}"><span class="sw" style="background-color:${t.sw[0]}"><i style="background:${t.sw[2]}"></i><u style="background:${t.sw[1]}"></u></span><b>${esc(t.name)}</b></button>`).join('');
@@ -273,6 +275,7 @@ $('#sf').addEventListener('submit',async e=>{e.preventDefault();const link=$('#s
 $('#since').addEventListener('change',e=>W(()=>db.doc('misc/couple').set({...S.couple,since:e.target.value})));
 $('#ndsave').addEventListener('click',async()=>{if(!$('#ndd').value){toast('Pick a date');return}if(await W(()=>db.doc('misc/couple').set({...S.couple,next:{title:$('#ndt').value.trim(),date:$('#ndd').value}})))toast('Date saved')});
 const saveNick=async v=>{v=v.trim();if(!v)return false;return W(()=>db.doc('people/'+me).set({...(S.people[me]||{joined:Date.now(),skin:window.US_SKINS?.current()||'classic'}),nick:v}))};
+$('#cf').addEventListener('submit',async e=>{e.preventDefault();if(!S.people[me]){toast('Save your own name first');return}if(await W(()=>db.doc('people/'+me).update({callThem:$('#ct').value.trim()}))){toast('Saved');renderAll()}});
 $('#nf').addEventListener('submit',async e=>{e.preventDefault();if(await saveNick($('#nn').value))toast('Name saved')});
 $('#hif').addEventListener('submit',async e=>{e.preventDefault();if(await saveNick($('#hin').value))$('#hi').hidden=true});
 $('#spin').addEventListener('click',()=>{const pool=IDEAS.filter(([,t])=>itype==='any'||t.includes(itype));let x;do{x=pool[Math.floor(Math.random()*pool.length)]}while(pool.length>1&&x===curIdea);curIdea=x;$('#idea').textContent=x[0];$('#ideaAdd').disabled=false});
