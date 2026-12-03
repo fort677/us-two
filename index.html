@@ -31,6 +31,7 @@ button.pri{background:var(--pri);color:var(--onpri);border-color:transparent;fon
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 button:disabled{opacity:.45;cursor:default}
 .mute{color:var(--mute)}.small{font-size:13px}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#fff4f6;--ink:#2a0b16;--mute:#83566a;--card:#fff;--line:#f1cfd8;--berry:#7a1240;--pri:#7a1240;--onpri:#fff;--blush:#ffe1e7;--paper:#fffdf6}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head><body>
@@ -398,9 +399,10 @@ label.chk input{width:22px;height:22px;accent-color:var(--pri);flex:none}
 </form></div>
 <div class="ov" id="gate" hidden><div class="paper" style="max-width:420px">
   <h3>Us Two</h3><p class="mute" id="gtxt">Sign in to open your shared space.</p>
+  <div id="inapp" hidden style="background:var(--sun);color:#2a0b16;border-radius:14px;padding:12px 14px;margin-bottom:14px"><b>You opened this inside another app.</b> Google sign-in doesn't work here. <a id="inappgo" href="#" style="color:#2a0b16;font-weight:700">Open in Chrome</a>, or sign in with email below.</div>
   <div id="gin">
     <button class="pri" id="gG" style="width:100%">Continue with Google</button>
-    <p class="mute small">Opened from WhatsApp or Instagram? Google sign-in may not work there. Use email below, or open the link in Chrome or Safari.</p>
+    <p class="mute small" id="ghint">Opened from WhatsApp or Instagram? Google sign-in may not work there. Use email below, or open the link in Chrome or Safari.</p>
     <form id="gE"><label for="ge">Email</label><input id="ge" type="email" autocomplete="email" required>
       <label for="gp">Password</label><input id="gp" type="password" autocomplete="current-password" minlength="6" required>
       <div class="row" style="margin-top:12px"><button class="pri" data-mode="in">Sign in</button><button data-mode="up">Create account</button><button type="button" class="x" id="gF">Forgot password?</button></div></form>
