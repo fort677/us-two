@@ -73,7 +73,7 @@ function rHead(){const p=pid();let sub=me?`${Nm(me)} & ${Nm(p)}`:'Your little sh
  if(n&&n.at&&Date.now()-n.at<7*864e5){const w={kiss:'sent you a kiss',hug:'sent you a hug',think:"is thinking of you"}[n.kind]||'poked you';ib.textContent=`${Nm(p)} ${w} · ${ago(n.at)}`}else ib.textContent='';
 }
 function card(id,isMe){const m=id?S.moods[id]:null,md=MOOD[m?.mood]||MOOD.none;const lv=Math.max(0,Math.min(5,Number(m?.lvl)||0));
- return `<div class="pc">${face(md.k)}<div class="pn">${esc(id?Nm(id):'Your love')}${isMe?' <span class="mute small">(you)</span>':''}</div>
+ return `<div class="pc">${face(md.k)}<div class="pn">${esc(id?Nm(id):isMe?'You':'Your love')}${isMe?' <span class="mute small">(you)</span>':''}</div>
  <div class="pm">${esc(md.l)}</div>${lv?`<div class="lvl" aria-label="${lv} of 5">${'●'.repeat(lv)}${'○'.repeat(5-lv)}</div>`:''}
  ${m?.note?`<p class="hand">“${esc(m.note)}”</p>`:''}<div class="pt">${m?esc(ago(m.at)):id?'Tap a mood below':'Hasn’t joined yet — share this page with them'}</div></div>`}
 function rHero(){$('#duo').innerHTML=card(me,true)+`<div class="beat">${heartSvg('#ff4d6d','100%','style="width:100%;height:auto"')}</div>`+card(pid(),false)}
