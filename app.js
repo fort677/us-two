@@ -104,10 +104,64 @@ function rToday(){const today=ymd(new Date()),p=pid();
  $('#jarPull').disabled=!fromThem;
  const pts=[[30,96],[50,100],[68,94],[38,80],[58,82],[28,64],[46,66],[66,68],[36,50],[56,52]];
  $('#jarsvg').innerHTML=`<rect x="22" y="8" width="52" height="12" rx="4" fill="var(--sun)"/><path d="M26 22h44q8 6 8 18v60q0 12-12 12H30q-12 0-12-12V40q0-12 8-18z" fill="var(--blush)" stroke="var(--pri)" stroke-width="3"/>`+pts.slice(0,Math.min(10,S.jar.length)).map(([x,y],i)=>`<g transform="translate(${x-9} ${y-9}) rotate(${(i*37)%40-20} 9 9)">${heartSvg(i%2?'#ff7a9a':'#ff4d6d',18).replace('<svg ','<svg x="0" y="0" ')}</g>`).join('')+`<path d="M26 34q-4 30 0 60" stroke="#fff" stroke-width="3" opacity=".6" fill="none" stroke-linecap="round"/>`;
- const songs=S.songs;const latest=[me,p].filter(Boolean).map(w=>songs.find(s=>s.by===w)).filter(Boolean).sort((a,b)=>b.at-a.at);
- const sh=s=>`<div class="song"><div class="disc"></div><div><b>${esc(s.title)}${s.artist?' — '+esc(s.artist):''}</b><span class="small mute">from ${esc(Nm(s.by))} · ${esc(ago(s.at))}</span>${s.note?`<div class="hand">${esc(s.note)}</div>`:''}${okUrl(s.link)?`<a href="${esc(s.link)}" target="_blank" rel="noopener">Listen</a>`:''}${s.by===me?` <button class="x" data-sdel="${esc(s.id)}">Remove</button>`:''}</div></div>`;
- const older=songs.filter(s=>!latest.includes(s)).slice(0,6);
- $('#songs').innerHTML=latest.length?latest.map(sh).join('')+(older.length?`<details><summary>Earlier songs</summary>${older.map(sh).join('')}</details>`:''):'<p class="empty">No songs yet. Share one that’s on your mind.</p>'}
+ const latest=[me,p].filter(Boolean).map(w=>S.songs.find(x=>x.by===w)).filter(Boolean).sort((a,b)=>b.at-a.at);
+ $('#songs').innerHTML=latest.length?latest.map(x=>`<div class="song">${coverHtml(x,44)}<div><b>${esc(x.title)}${x.artist?' — '+esc(x.artist):''}</b><span class="small mute">from ${esc(Nm(x.by))} · ${esc(ago(x.at))}</span>${x.note?`<div class="hand">${esc(x.note)}</div>`:''}</div></div>`).join(''):'<p class="empty">No songs yet. Share one in the Music tab.</p>'}
+
+/* ---------- music ---------- */
+const TAGS={ours:'Reminds me of us',love:'Love song',miss:'For when you miss me',vibe:'Just vibes',hype:'Hype',night:'Late night',slow:'Slow dance',sad:'Sad hours'};
+const REACTS=[['love','Love it'],['repeat','On repeat'],['nah','Not my vibe']];
+const OPENL={spotify:'Open in Spotify',youtube:'Open on YouTube',apple:'Open in Apple Music',audiomack:'Open in Audiomack',boomplay:'Open in Boomplay',link:'Open link'};
+const okCover=u=>typeof u==='string'&&/^https:\/\/(i\.scdn\.co|mosaic\.scdn\.co|[a-z0-9-]+\.spotifycdn\.com|i\.ytimg\.com)\/[^\s"'<>]+$/.test(u);
+function parseLink(u){if(!okUrl(u))return null;let m;
+ if((m=u.match(/^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]{10,})/)))return{src:'spotify',type:m[1],id:m[2],embed:`https://open.spotify.com/embed/${m[1]}/${m[2]}?utm_source=generator`,h:m[1]==='track'||m[1]==='episode'?152:352};
+ if((m=u.match(/^https:\/\/(?:www\.|m\.|music\.)?youtube\.com\/watch\?(?:[^#]*&)?v=([\w-]{11})/)||u.match(/^https:\/\/youtu\.be\/([\w-]{11})/)||u.match(/^https:\/\/(?:www\.)?youtube\.com\/shorts\/([\w-]{11})/)))return{src:'youtube',id:m[1],embed:`https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1`,h:220,cover:`https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`};
+ return{src:/music\.apple\.com/.test(u)?'apple':/audiomack\.com/.test(u)?'audiomack':/boomplay/.test(u)?'boomplay':/spotify/.test(u)?'spotify':'link'}}
+const hue=t=>{let h=0;for(const c of String(t||''))h=(h*31+c.charCodeAt(0))>>>0;return h%360};
+function coverHtml(x,sz=64){const c=okCover(x.cover)?x.cover:parseLink(x.link)?.cover;const h=hue(x.title+x.artist);
+ return c?`<img class="cover" src="${esc(c)}" alt="" loading="lazy" style="width:${sz}px;height:${sz}px;background:hsl(${h} 55% 42%)" referrerpolicy="no-referrer" onerror="this.removeAttribute('src');this.alt=''">`
+ :`<svg class="cover" width="${sz}" height="${sz}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="10" fill="hsl(${h} 55% 42%)"/><circle cx="32" cy="32" r="22" fill="#111"/><circle cx="32" cy="32" r="16" fill="none" stroke="#333"/><circle cx="32" cy="32" r="8" fill="hsl(${(h+40)%360} 80% 65%)"/><circle cx="32" cy="32" r="1.6" fill="#111"/></svg>`}
+let mfil='all',playing=null,curEmbed=null;
+const canEmbed=()=>B.kind==='firebase';
+function turntable(x){const c=x&&(okCover(x.cover)?x.cover:parseLink(x.link)?.cover);const h=hue(x?x.title+x.artist:'');
+ const grooves=[92,84,76,68,60,52,46].map(r=>`<circle cx="140" cy="125" r="${r}" fill="none" stroke="#262626" stroke-width="1.2"/>`).join('');
+ return `<svg class="tt" viewBox="0 0 320 250" role="img" aria-label="Turntable"><defs><clipPath id="lbl"><circle cx="140" cy="125" r="34"/></clipPath><linearGradient id="pl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs>
+ <rect x="6" y="8" width="308" height="234" rx="24" fill="var(--berry)"/><rect x="6" y="8" width="308" height="234" rx="24" fill="url(#pl)"/>
+ <circle cx="140" cy="128" r="106" fill="#000" opacity=".35"/>
+ <g class="vinyl"><circle cx="140" cy="125" r="102" fill="#0e0e0e"/>${grooves}<path d="M70 70a95 95 0 0 1 60-38" stroke="#fff" stroke-opacity=".16" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M210 180a95 95 0 0 1-50 36" stroke="#fff" stroke-opacity=".08" stroke-width="6" fill="none" stroke-linecap="round"/>
+ <circle cx="140" cy="125" r="34" fill="hsl(${h} 70% 55%)"/>${c?`<image href="${esc(c)}" x="106" y="91" width="68" height="68" clip-path="url(#lbl)" preserveAspectRatio="xMidYMid slice"/>`:`<path d="M140 95a30 30 0 0 1 26 15" stroke="#fff" stroke-opacity=".7" stroke-width="4" fill="none" stroke-linecap="round"/>`}<circle cx="140" cy="125" r="4.5" fill="#e8e2dc"/></g>
+ <g class="arm"><circle cx="282" cy="40" r="16" fill="#d9d2cb"/><circle cx="282" cy="40" r="7" fill="#8a837c"/><path d="M282 40L262 162L222 188" stroke="#eee8e2" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="208" y="180" width="24" height="15" rx="4" fill="#d9d2cb" transform="rotate(33 220 187)"/></g>
+ <circle cx="286" cy="208" r="11" fill="var(--sun)"/><circle cx="256" cy="216" r="5" fill="var(--pri)"/><rect x="28" y="214" width="46" height="8" rx="4" fill="#fff" opacity=".18"/></svg>`}
+function reactRow(x){const p=pid(),mineSong=x.by===me,r=x.react||{};
+ if(mineSong){const t=p&&r[p];return t?`<p class="small" style="margin:8px 0 0"><b>${esc(Nm(p))}:</b> ${esc((REACTS.find(z=>z[0]===t)||[0,''])[1])}</p>`:''}
+ return `<div class="reacts">${REACTS.map(([k,l])=>`<button type="button" data-react="${k}" data-sid="${esc(x.id)}" aria-pressed="${r[me]===k}">${l}</button>`).join('')}</div>`}
+function songTools(x){const L=parseLink(x.link);const heard=x.by!==me&&!(x.heard||{})[me];
+ return `<div class="mtools">${L&&L.embed&&canEmbed()?`<button type="button" class="pri" data-play="${esc(x.id)}">${playing===x.id?'Playing':'Play here'}</button>`:''}${okUrl(x.link)?`<a href="${esc(x.link)}" target="_blank" rel="noopener" data-heard="${esc(x.id)}">${OPENL[L?.src||'link']}</a>`:''}<button type="button" data-pin="${esc(x.id)}" class="${x.pin?'on':''}">${x.pin?'On our soundtrack':'Add to soundtrack'}</button>${x.by===me?`<button type="button" class="x" data-sdel="${esc(x.id)}">Delete</button>`:''}</div>`}
+function deckSong(){const p=pid();return S.songs.find(x=>x.id===playing)||S.songs.find(x=>x.by===p)||S.songs[0]||null}
+function rMusic(){const p=pid(),x=deckSong();
+ $('#deck').classList.toggle('playing',!!playing&&!!x&&x.id===playing);
+ $('#deckart').innerHTML=turntable(x);
+ $('#deckinfo').innerHTML=x?`<small>${playing===x.id?'Now playing':'On rotation'}</small><h2>${esc(x.title)}</h2><p class="by">${x.artist?esc(x.artist)+' · ':''}from ${esc(Nm(x.by))}, ${esc(ago(x.at))}${x.tag&&TAGS[x.tag]?` <span class="tag">${esc(TAGS[x.tag])}</span>`:''}</p>${x.note?`<p class="hand">“${esc(x.note)}”</p>`:''}${reactRow(x)}${songTools(x)}${S.songs.some(z=>z.pin)?`<div class="mtools"><button type="button" data-shuffle>Shuffle our soundtrack</button></div>`:''}`
+  :`<small>Nothing spinning yet</small><h2>Your shared record player</h2><p class="by">Share a song below and it lands here for ${esc(nm(p))}.</p>`;
+ document.querySelectorAll('#mfil button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.mf===mfil);if(b.dataset.mf==='them')b.textContent='From '+Nm(p)});
+ const L=S.songs.filter(z=>mfil==='all'||(mfil==='me'?z.by===me:mfil==='them'?z.by!==me:mfil==='pin'?z.pin:(z.by!==me&&!(z.heard||{})[me])));
+ const pins=S.songs.filter(z=>z.pin).length;
+ $('#mstat').textContent=S.songs.length?`${S.songs.length} song${S.songs.length>1?'s':''} shared · ${pins} on our soundtrack`:'';
+ $('#mlist').innerHTML=L.length?L.map(z=>`<div class="msong">${coverHtml(z)}<div><b>${esc(z.title)}</b>${z.by!==me&&!(z.heard||{})[me]?'<span class="new">New</span>':''}<div class="small mute">${z.artist?esc(z.artist)+' · ':''}from ${esc(Nm(z.by))} · ${esc(ago(z.at))}${z.tag&&TAGS[z.tag]?` <span class="tag">${esc(TAGS[z.tag])}</span>`:''}</div>${z.note?`<div class="hand">“${esc(z.note)}”</div>`:''}${reactRow(z)}${songTools(z)}</div></div>`).join('')
+  :`<p class="empty">${mfil==='pin'?'Nothing on your soundtrack yet. Tap “Add to soundtrack” on a song you both love.':mfil==='new'?'You’re all caught up.':'No songs here yet.'}</p>`;
+ const pl=$('#player');const want=playing&&S.songs.find(z=>z.id===playing);const L2=want&&parseLink(want.link);
+ if(!want||!L2||!L2.embed){if(curEmbed){pl.innerHTML='';curEmbed=null}}
+ else if(curEmbed!==want.id){curEmbed=want.id;pl.innerHTML=`<iframe src="${esc(L2.embed)}" height="${L2.h}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" title="${esc(want.title)}"></iframe>`}
+}
+const unheard=()=>S.songs.filter(z=>z.by!==me&&!(z.heard||{})[me]).length;
+const markHeard=id=>{const x=S.songs.find(z=>z.id===id);if(x&&x.by!==me&&!(x.heard||{})[me])W(()=>db.doc('songs/'+id).update({heard:{[me]:Date.now()}}))};
+async function autofill(){const u=$('#ml').value.trim(),L=parseLink(u),h=$('#mlh');if(!u){h.textContent='In Spotify: tap ⋯ → Share → Copy link, then paste it here.';return}
+ if(!L){h.textContent='Links need to start with https://';return}
+ h.textContent=L.embed?(canEmbed()?'Got it — this one will play right inside the app.':'Got it.'):'Got it — this one opens in its own app.';
+ const ep=L.src==='spotify'&&L.embed?`https://open.spotify.com/oembed?url=${encodeURIComponent(u)}`:L.src==='youtube'?`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(u)}`:null;
+ if(!ep||B.kind!=='firebase')return;
+ try{const r=await fetch(ep);if(!r.ok)return;const j=await r.json();if($('#ml').value.trim()!==u)return;
+  if(j.title&&!$('#mt').value)$('#mt').value=String(j.title).slice(0,90);if(L.src==='youtube'&&j.author_name&&!$('#ma').value)$('#ma').value=String(j.author_name).replace(/ - Topic$/,'').slice(0,70);
+  if(okCover(j.thumbnail_url))$('#songf').dataset.cover=j.thumbnail_url}catch(_){}}
 
 /* ---------- letters ---------- */
 const envSvg=sealed=>`<svg width="54" height="40" viewBox="0 0 54 40" aria-hidden="true"><rect x="1" y="1" width="52" height="38" rx="5" fill="var(--paper)" stroke="var(--line)" stroke-width="2"/><path d="M2 3l25 19L52 3" fill="none" stroke="var(--mute)" stroke-width="2"/>${sealed?'<circle cx="27" cy="22" r="8" fill="#c21e56"/><path d="M27 26c-4-3-4.5-5.5-2.6-6.5 1.2-.6 2 .2 2.6 1 .6-.8 1.4-1.6 2.6-1 1.9 1-.6 3.5-2.6 6.5z" fill="#ffd7e1"/>':''}</svg>`;
@@ -204,12 +258,13 @@ function rSkins(){const K=window.US_SKINS;if(!K)return;const cur=K.current(),p=p
  $('#skinp').innerHTML=ps&&K.list[ps]?`${esc(Nm(p))} is using <b>${esc(K.list[ps].name)}</b>.${ps!==cur?' <button type="button" class="x" data-skin="'+esc(ps)+'">Match theirs</button>':' You match!'}`:'Pick a look. Each of you can choose your own.'}
 function rBadges(){const p=pid(),today=ymd(new Date());
  $('#b-today').textContent=p&&S.answers.some(a=>a.day===today&&a.who===p)&&!S.answers.some(a=>a.day===today&&a.who===me)?'1':'';
+ $('#b-music').textContent=unheard()||'';
  $('#b-letters').textContent=S.letters.filter(x=>x.from!==me&&!x.readAt).length||'';
  $('#b-games').textContent=GAMES.filter(([k])=>badge(k)).length||'';$('#b-rem').textContent=remCount()||''}
-function renderAll(){rSkins();rHead();rHero();rLog();rToday();rLetters();rMem();rGames();rRem();rUs();rBadges()}
+function renderAll(){rSkins();rHead();rHero();rLog();rToday();rMusic();rLetters();rMem();rGames();rRem();rUs();rBadges()}
 
 /* ---------- routing ---------- */
-const TABS=['checkin','today','letters','memories','games','reminders','ustwo'];
+const TABS=['checkin','today','music','letters','memories','games','reminders','ustwo'];
 function route(){const h=location.hash.slice(1),t=TABS.includes(h)?h:'checkin';TABS.forEach(x=>$('#'+x).hidden=x!==t);
  document.querySelectorAll('#tabs a').forEach(a=>a.getAttribute('href')==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
 addEventListener('hashchange',route);
@@ -225,7 +280,13 @@ async function newGame(k){if(busy[k])return;busy[k]=true;const base={p1:me,at:Da
 async function move(k,fn){const g=S.games[k];if(!g||busy[k])return;const n=fn(g);if(!n)return;busy[k]=true;await W(()=>db.doc('games/'+k).set(n));busy[k]=false}
 const gset=async(k,fn)=>{if(busy[k])return;busy[k]=true;await W(fn);busy[k]=false};
 
-document.addEventListener('click',async e=>{const t=e.target.closest('button,input[type=checkbox]');if(!t)return;const d=t.dataset;
+document.addEventListener('click',async e=>{const t=e.target.closest('button,input[type=checkbox],a[data-heard]');if(!t)return;const d=t.dataset;
+ if(d.heard){markHeard(d.heard);return}
+ if(d.play){playing=playing===d.play?null:d.play;markHeard(d.play);rMusic();if(playing)$('#deck').scrollIntoView({behavior:'smooth',block:'start'});return}
+ if('shuffle' in d){const P=S.songs.filter(z=>z.pin&&parseLink(z.link)?.embed);const pool=P.length?P:S.songs.filter(z=>z.pin);if(!pool.length)return;let x;do{x=pool[Math.floor(Math.random()*pool.length)]}while(pool.length>1&&x.id===playing);playing=x.id;markHeard(x.id);rMusic();return}
+ if(d.react){const x=S.songs.find(z=>z.id===d.sid);if(!x)return;const cur=(x.react||{})[me];await W(()=>db.doc('songs/'+x.id).update({react:{[me]:cur===d.react?'':d.react}}));markHeard(x.id);return}
+ if(d.pin){const x=S.songs.find(z=>z.id===d.pin);if(x)await W(()=>db.doc('songs/'+x.id).update({pin:!x.pin}));return}
+ if(d.mf){mfil=d.mf;rMusic();return}
  if(d.skin){const K=window.US_SKINS;if(!K||!K.list[d.skin])return;K.apply(d.skin);skinPicked=true;rSkins();if(db&&me&&S.people[me])W(()=>db.doc('people/'+me).update({skin:d.skin}));return}
  if(d.mood){selMood=d.mood;rMoodGrid();return}
  if(d.nudge){if(await W(()=>db.doc('nudges/'+me).set({kind:d.nudge,at:Date.now()}))){toast({kiss:'Kiss sent',hug:'Hug sent',think:'They’ll know you’re thinking of them'}[d.nudge]);hearts(8)}return}
@@ -236,7 +297,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,inp
  if(d.dell||d.mdel){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tap again to delete';return}
   if(d.dell)await W(()=>db.doc('letters/'+d.dell).delete());else{await W(()=>db.doc('memories/'+d.mdel).delete());W(()=>db.doc('memfull/'+d.mdel).delete())}$('#ov').hidden=true;return}
  if('qedit' in d){$('#qme').dataset.edit=1;rToday();$('#qa')?.focus();return}
- if(d.sdel){await W(()=>db.doc('songs/'+d.sdel).delete());return}
+ if(d.sdel){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tap again to delete';return}if(playing===d.sdel)playing=null;await W(()=>db.doc('songs/'+d.sdel).delete());return}
  if(d.game){game=d.game;rGames();return}
  if(d.new){newGame(d.new);return}
  if(d.ttt){const i=+d.ttt;move('ttt',g=>{const ti=turnInfo(g,'X');if(!ti.myTurn||g.b[i]!=='.')return null;const b=g.b.slice(0,i)+ti.mine+g.b.slice(i+1);return{...g,b,turn:ti.mine==='X'?'O':'X',win:tttWin(b)}});return}
@@ -270,8 +331,12 @@ $('#jf').addEventListener('submit',async e=>{e.preventDefault();if(await W(()=>d
 let lastSlip=null;
 $('#jarPull').addEventListener('click',()=>{const n=S.jar.filter(j=>j.by!==me);if(!n.length)return;let j;do{j=n[Math.floor(Math.random()*n.length)]}while(n.length>1&&j===lastSlip);lastSlip=j;
  const s=$('#slip');s.hidden=false;s.innerHTML=`<div class="hand">${esc(j.text)}</div><div class="small mute">— ${esc(Nm(j.by))}, ${esc(ago(j.at))}</div>`;hearts(5)});
-$('#sf').addEventListener('submit',async e=>{e.preventDefault();const link=$('#sl').value.trim();if(link&&!okUrl(link)){toast('Links need to start with https://');return}
- if(await W(()=>db.collection('songs').add({title:$('#st').value.trim(),artist:$('#sa').value.trim(),link,note:$('#sn').value.trim(),by:me,at:Date.now()}))){e.target.reset();e.target.closest('details').open=false}});
+$('#ml').addEventListener('input',()=>{delete $('#songf').dataset.cover;clearTimeout(window.__af);window.__af=setTimeout(autofill,350)});
+$('#songf').addEventListener('submit',async e=>{e.preventDefault();const link=$('#ml').value.trim();if(link&&!okUrl(link)){toast('Links need to start with https://');return}
+ const L=parseLink(link),cover=$('#songf').dataset.cover||'';const b=e.submitter;if(b)b.disabled=true;
+ const ok=await W(()=>db.collection('songs').add({title:$('#mt').value.trim(),artist:$('#ma').value.trim(),link,src:L?.src||'',cover:okCover(cover)?cover:'',tag:$('#mtag').value,note:$('#mn').value.trim(),pin:$('#mpin').checked,react:{},heard:{},by:me,at:Date.now()}));
+ if(ok){e.target.reset();delete e.target.dataset.cover;$('#mlh').textContent='In Spotify: tap ⋯ → Share → Copy link, then paste it here.';$('#mmsg2').textContent='Shared';setTimeout(()=>$('#mmsg2').textContent='',2500);hearts(6);mfil='all';rMusic();$('#deck').scrollIntoView({behavior:'smooth'})}
+ if(b)b.disabled=false});
 $('#since').addEventListener('change',e=>W(()=>db.doc('misc/couple').set({...S.couple,since:e.target.value})));
 $('#ndsave').addEventListener('click',async()=>{if(!$('#ndd').value){toast('Pick a date');return}if(await W(()=>db.doc('misc/couple').set({...S.couple,next:{title:$('#ndt').value.trim(),date:$('#ndd').value}})))toast('Date saved')});
 const saveNick=async v=>{v=v.trim();if(!v)return false;return W(()=>db.doc('people/'+me).set({...(S.people[me]||{joined:Date.now(),skin:window.US_SKINS?.current()||'classic'}),nick:v}))};
@@ -314,7 +379,7 @@ function start(){
  sub(db.doc('misc/couple'),x=>{S.couple=x.exists?{...x.data()}:{};rHead();rUs()});
  sub(db.collection('answers').orderBy('at','desc').limit(60),s=>{S.answers=list(s);fresh('answers',S.answers).filter(a=>a.who!==me).forEach(a=>notify(`${Nm(a.who)} answered today’s question`,'Answer yours to see it'));rToday();rBadges()});
  sub(db.collection('jar').orderBy('at','desc').limit(500),s=>{S.jar=list(s);fresh('jar',S.jar).filter(j=>j.by!==me).forEach(j=>notify(`${Nm(j.by)} dropped a note in the love jar`,'Pull it out on the Today tab'));rToday()});
- sub(db.collection('songs').orderBy('at','desc').limit(30),s=>{S.songs=list(s);fresh('songs',S.songs).filter(x=>x.by!==me).forEach(x=>notify(`${Nm(x.by)} shared a song`,x.title));rToday()});
+ sub(db.collection('songs').orderBy('at','desc').limit(300),s=>{S.songs=list(s);fresh('songs',S.songs).filter(x=>x.by!==me).forEach(x=>notify(`${Nm(x.by)} shared a song`,x.title+(x.artist?' — '+x.artist:'')));rToday();rMusic();rBadges()});
  sub(db.collection('memories').orderBy('at','desc').limit(120),s=>{S.mem=list(s);fresh('mem',S.mem).filter(x=>x.by!==me).forEach(x=>notify(`${Nm(x.by)} added a memory`,x.caption||'New photo'));rMem()});
  let seenN=0;try{seenN=+localStorage.getItem('ut-nudge')||0}catch(_){}
  sub(db.collection('nudges'),s=>{S.nudges={};s.docs.forEach(x=>S.nudges[x.id]=x.data());const p=pid(),n=p&&S.nudges[p];

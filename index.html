@@ -98,7 +98,7 @@ ul.clean{list-style:none;margin:0;padding:0}
 details summary{cursor:pointer;font-weight:700;color:var(--pri);padding:10px 0}
 </style>
 <nav class="tabs" aria-label="Sections"><div class="wrap" id="tabs">
-  <a href="#checkin">Mood</a><a href="#today">Today <span class="bd" id="b-today"></span></a><a href="#letters">Letters <span class="bd" id="b-letters"></span></a><a href="#memories">Memories</a><a href="#games">Games <span class="bd" id="b-games"></span></a><a href="#reminders">Reminders <span class="bd" id="b-rem"></span></a><a href="#ustwo">Us</a>
+  <a href="#checkin">Mood</a><a href="#today">Today <span class="bd" id="b-today"></span></a><a href="#music">Music <span class="bd" id="b-music"></span></a><a href="#letters">Letters <span class="bd" id="b-letters"></span></a><a href="#memories">Memories</a><a href="#games">Games <span class="bd" id="b-games"></span></a><a href="#reminders">Reminders <span class="bd" id="b-rem"></span></a><a href="#ustwo">Us</a>
 </div></nav>
 
 <main class="wrap">
@@ -163,14 +163,65 @@ input[type=range]{padding:0;border:0;accent-color:var(--pri);background:none}
         <div id="slip" class="slip" hidden></div>
         <form id="jf"><label for="jt">Drop a note in the jar for <span class="pname">Public Pee-r</span></label><textarea id="jt" maxlength="280" required style="min-height:90px" placeholder="I love the way you…"></textarea><div class="row" style="margin-top:10px"><button class="pri">Drop it in</button><span class="mute small" id="jmsg"></span></div></form>
       </div>
-      <div class="card" style="margin-top:16px"><h3 style="margin-top:0">Song of the day</h3><div id="songs"></div>
-        <details><summary>Share a song</summary><form id="sf">
-          <label for="st">Song</label><input id="st" maxlength="80" required placeholder="Song title">
-          <label for="sa">Artist</label><input id="sa" maxlength="60" placeholder="Artist">
-          <label for="sl">Link (optional)</label><input id="sl" type="url" maxlength="300" placeholder="https://open.spotify.com/…">
-          <label for="sn">Why this one?</label><input id="sn" maxlength="140" placeholder="Reminds me of our drive home">
-          <div class="row" style="margin-top:12px"><button class="pri">Share song</button></div></form></details>
+      <div class="card" style="margin-top:16px"><h3 style="margin-top:0">Latest songs</h3><div id="songs"></div>
+        <a class="golink" href="#music">Open Music →</a>
       </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.golink{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--pri);text-decoration:none}
+.deck{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:clamp(18px,3vw,34px);align-items:center;background:var(--blush);border-radius:28px;padding:clamp(18px,3vw,30px);margin-bottom:26px}
+@media(max-width:720px){.deck{grid-template-columns:minmax(0,1fr)}.deck .tt{max-width:330px;margin:auto}}
+.tt{width:100%;height:auto;display:block;filter:drop-shadow(0 10px 18px rgba(0,0,0,.18))}
+.tt .vinyl{transform-box:view-box;transform-origin:140px 125px}
+.tt .arm{transform-box:view-box;transform-origin:282px 40px;transition:transform .9s ease;transform:rotate(-26deg)}
+.deck.playing .tt .vinyl{animation:spin 1.8s linear infinite}
+.deck.playing .tt .arm{transform:rotate(0deg)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.np small{color:var(--mute);font-weight:700;font-size:13px}
+.np h2{margin:.25em 0 .1em;font-size:clamp(26px,4.4vw,40px);overflow-wrap:anywhere}
+.np .by{color:var(--mute);margin:0 0 8px}
+.np .hand{margin:8px 0 0}
+#player:empty{display:none}
+#player{margin-top:14px;border-radius:14px;overflow:hidden;background:#000}
+#player iframe{width:100%;border:0;display:block}
+.reacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.reacts button{min-height:36px;padding:0 12px;font-size:13px}
+.reacts button[aria-pressed=true]{background:var(--pri);color:var(--onpri);border-color:transparent}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--blush);color:var(--pri);margin-left:4px;white-space:nowrap}
+.msong{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.cover{width:64px;height:64px;border-radius:10px;object-fit:cover;display:block}
+.msong b{font-size:17px}
+.msong .new{background:var(--sun);color:#2a0b16;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.mtools{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.mtools a,.mtools button{font-size:13px;min-height:36px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:700}
+.mtools a{background:var(--pri);color:var(--onpri)}
+.mtools .on{background:var(--sun);color:#2a0b16;border-color:transparent}
+label.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin-top:14px}
+label.chk input{width:22px;height:22px;accent-color:var(--pri);flex:none}
+</style>
+<section class="tab" id="music" hidden>
+  <div class="deck" id="deck"><div id="deckart"></div><div><div id="deckinfo" class="np"></div><div id="player"></div></div></div>
+  <div class="cols">
+    <form id="songf" class="card">
+      <h2>Share a song</h2>
+      <label for="ml">Link (Spotify, YouTube, Apple Music, Audiomack…)</label>
+      <input id="ml" type="url" maxlength="400" placeholder="Paste the link here" autocomplete="off">
+      <p class="mute small" id="mlh" style="margin:6px 0 0">In Spotify: tap ⋯ → Share → Copy link, then paste it here.</p>
+      <label for="mt">Song</label><input id="mt" maxlength="90" required placeholder="Song title">
+      <label for="ma">Artist</label><input id="ma" maxlength="70" placeholder="Who sings it">
+      <label for="mtag">Vibe</label>
+      <select id="mtag"><option value="">No label</option><option value="ours">Reminds me of us</option><option value="love">Love song</option><option value="miss">For when you miss me</option><option value="vibe">Just vibes</option><option value="hype">Hype</option><option value="night">Late night</option><option value="slow">Slow dance</option><option value="sad">Sad hours</option></select>
+      <label for="mn">Why are you sharing it?</label><textarea id="mn" maxlength="220" style="min-height:80px" placeholder="Listen to the second verse…"></textarea>
+      <label class="chk"><input type="checkbox" id="mpin"> Add to our soundtrack</label>
+      <div class="row" style="margin-top:14px"><button class="pri">Share it</button><span class="mute small" id="mmsg2"></span></div>
+    </form>
+    <div>
+      <div class="seg" id="mfil"><button type="button" data-mf="all" aria-pressed="true">All</button><button type="button" data-mf="them" aria-pressed="false" class="pname-btn">From them</button><button type="button" data-mf="me" aria-pressed="false">From me</button><button type="button" data-mf="pin" aria-pressed="false">Our soundtrack</button><button type="button" data-mf="new" aria-pressed="false">New to me</button></div>
+      <p class="mute small" id="mstat"></p>
+      <div id="mlist"></div>
     </div>
   </div>
 </section>
